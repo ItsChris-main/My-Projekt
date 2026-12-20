@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createId } from "@/lib/ids";
 import { loadProject, saveProject } from "@/lib/session";
 import type {
@@ -114,6 +114,8 @@ export function Workspace() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Proposal | null>(null);
   const [notice, setNotice] = useState("");
+  const reviewRef = useRef<HTMLElement | null>(null);
+  const hadPending = useRef(false);
 
   useEffect(() => {
     setProject(loadProject() ?? emptyProject());
@@ -136,9 +138,17 @@ export function Workspace() {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 3200);
+    const timer = window.setTimeout(() => setNotice(""), 4200);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    const isPending = Boolean(project?.pending);
+    if (isPending && !hadPending.current && window.matchMedia("(max-width: 1100px)").matches) {
+      reviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    hadPending.current = isPending;
+  }, [project?.pending]);
 
   const pending = draft ?? project?.pending ?? null;
   const hasProjectScripts = (project?.scripts.length ?? 0) > 0;
@@ -353,24 +363,31 @@ export function Workspace() {
   }
 
   return (
-    <div className="app-shell">
-      {notice && <div className="toast">{notice}</div>}
-
+    <div
+      className={`app-shell${pending ? " has-pending" : ""}${notice ? " has-notice" : ""}`}
+    >
       <header className="topbar">
-        <div className="brand">
-          <strong>Mekaniklab</strong>
-          <span>Plan, Luau-scripts og opfølgning til Roblox Studio</span>
+        <div className="topbar-row">
+          <div className="brand">
+            <strong>Mekaniklab</strong>
+            <span>Plan, Luau-scripts og opfølgning til Roblox Studio</span>
+          </div>
+          <div className="top-actions">
+            {status?.mode === "live" ? (
+              <span className="badge live">Live · {status.provider}</span>
+            ) : (
+              <span className="badge demo">Demo-tilstand</span>
+            )}
+            <button className="btn secondary" type="button" onClick={resetProject}>
+              Nyt projekt
+            </button>
+          </div>
         </div>
-        <div className="top-actions">
-          {status?.mode === "live" ? (
-            <span className="badge live">Live · {status.provider}</span>
-          ) : (
-            <span className="badge demo">Demo-tilstand</span>
-          )}
-          <button className="btn secondary" type="button" onClick={resetProject}>
-            Nyt projekt
-          </button>
-        </div>
+        {notice && (
+          <div className="toast" role="status">
+            {notice}
+          </div>
+        )}
       </header>
 
       <main className="workspace">
@@ -472,7 +489,7 @@ export function Workspace() {
           </form>
         </section>
 
-        <aside className="panel review stack">
+        <aside className="panel review stack" ref={reviewRef} id="gennemgang">
           <h2>Gennemgang</h2>
           {!pending ? (
             <p className="review-empty">
@@ -564,6 +581,33 @@ export function Workspace() {
           )}
         </aside>
       </main>
+
+      {pending && (
+        <div className="mobile-review-actions">
+          {editing ? (
+            <>
+              <button className="btn" type="button" onClick={saveEdit}>
+                Gem ændringer
+              </button>
+              <button className="btn secondary" type="button" onClick={cancelEdit}>
+                Annullér
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn" type="button" onClick={acceptProposal}>
+                Acceptér
+              </button>
+              <button className="btn secondary" type="button" onClick={startEdit}>
+                Rediger
+              </button>
+              <button className="btn danger" type="button" onClick={rejectProposal}>
+                Afvis
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
