@@ -1,6 +1,6 @@
-# KlarKit
+# KlarKit Studio
 
-KlarKit er et website til færdige Roblox UI-kits og ikoner. Du vælger et kit, tilpasser navn, tema og farve, og kopierer Luau-koden ind i Roblox Studio. Ikonerne kan hentes som PNG, SVG eller ét samlet sprite sheet.
+KlarKit er et web-studio til Roblox UI. Du kan bygge skærme på et lærred, se et live logo, logge ind med Roblox og bede AI om at lave UI. Færdige kits og ikoner ligger stadig i sitet, og alt kan eksporteres som Luau til Roblox Studio.
 
 ## Kør lokalt
 
@@ -9,13 +9,27 @@ npm install
 npm run dev
 ```
 
-Åbn [http://127.0.0.1:5173](http://127.0.0.1:5173).
+Åbn [http://127.0.0.1:3000](http://127.0.0.1:3000).
+
+## Roblox-login
+
+Opret en OAuth-app på [Roblox Creator Dashboard](https://create.roblox.com/dashboard/credentials) med scopes `openid` og `profile`.
+
+Sæt disse miljøvariabler på serveren:
+
+- `ROBLOX_CLIENT_ID`
+- `ROBLOX_CLIENT_SECRET`
+- `ROBLOX_REDIRECT_URI` — for eksempel `https://dit-domæne/api/auth/roblox/callback`
+
+Lokalt kan redirect være `http://127.0.0.1:3000/api/auth/roblox/callback`.
+
+## AI
+
+Sæt enten `XAI_API_KEY` eller `OPENAI_API_KEY`. Uden nøgle bruger studioet en tydeligt markeret eksempel-AI.
 
 ## Brug i Roblox Studio
 
-1. Kopiér Luau fra et kit.
-2. Opret et LocalScript under `StarterPlayer > StarterPlayerScripts`.
-3. Indsæt koden og tryk Play.
-4. Upload PNG-ikoner i Asset Manager, og brug dem i `ImageLabel` eller `ImageButton`.
-
-Knapperne i de færdige kits printer deres navn i Output. Skift de linjer ud med din egen spillogik.
+1. Byg UI i web-studioet, eller vælg et færdigt kit.
+2. Kopiér Luau.
+3. Opret et LocalScript under `StarterPlayer > StarterPlayerScripts`.
+4. Indsæt koden og tryk Play.

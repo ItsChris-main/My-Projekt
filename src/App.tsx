@@ -1,6 +1,10 @@
-import { useMemo, useState } from "react";
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { KitPreview } from "./components/KitPreview";
 import { IconMark } from "./components/IconMark";
+import { LiveLogo } from "./components/LiveLogo";
+import { Studio } from "./components/Studio";
 import { iconCategories, iconById, icons } from "./data/icons";
 import { kits, themeById, themes, withAccent } from "./data/themes";
 import {
@@ -14,7 +18,8 @@ import {
 } from "./lib/exportImage";
 import { generateLuau } from "./lib/luau";
 import { normalizeHex } from "./lib/color";
-import type { IconCategory, KitId, ThemeId, ViewId } from "./types";
+import { defaultLogo } from "./lib/project";
+import type { IconCategory, KitId, LiveLogo as LiveLogoModel, RobloxUser, ThemeId, ViewId } from "./types";
 
 const SPRITE_CELL = 128;
 const SPRITE_COLUMNS = 8;
@@ -31,13 +36,18 @@ function fold(value: string): string {
 }
 
 export default function App() {
-  const [view, setView] = useState<ViewId>("kits");
+  const [view, setView] = useState<ViewId>("studio");
   const [kitId, setKitId] = useState<KitId>("menu");
   const [themeId, setThemeId] = useState<ThemeId>("simulator");
   const [gameName, setGameName] = useState("MIT SPIL");
   const [radius, setRadius] = useState(14);
   const [accent, setAccent] = useState(themeById("simulator").accent);
   const [copied, setCopied] = useState(false);
+  const [logo, setLogo] = useState<LiveLogoModel>(defaultLogo());
+  const [user, setUser] = useState<RobloxUser | null>(null);
+  const [robloxReady, setRobloxReady] = useState(false);
+  const [aiMode, setAiMode] = useState<"model" | "sample">("sample");
+  const [loginNote, setLoginNote] = useState("");
 
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<IconCategory>("alle");
@@ -46,6 +56,28 @@ export default function App() {
   const [iconBg, setIconBg] = useState<IconPaint["background"]>("rounded");
   const [iconBgColor, setIconBgColor] = useState("#2a241c");
   const [iconNote, setIconNote] = useState("");
+
+  const onLogoChange = useCallback((next: LiveLogoModel) => {
+    setLogo(next);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const login = params.get("login");
+    if (login === "mangler") setLoginNote("Roblox-login mangler client id og secret.");
+    if (login === "redirect") setLoginNote("Roblox-login mangler den redirect-adresse, der er registreret på appen.");
+    if (login === "fejl") setLoginNote("Roblox-login blev ikke gennemført.");
+    if (login) window.history.replaceState({}, "", "/");
+
+    fetch("/api/auth/me")
+      .then((response) => response.json())
+      .then((payload: { user: RobloxUser | null; robloxReady: boolean; aiMode: "model" | "sample" }) => {
+        setUser(payload.user);
+        setRobloxReady(payload.robloxReady);
+        setAiMode(payload.aiMode);
+      })
+      .catch(() => setLoginNote("Kunne ikke hente login-status."));
+  }, []);
 
   const theme = withAccent(themeById(themeId), accent);
   const luau = useMemo(
@@ -106,17 +138,25 @@ export default function App() {
     }
   }
 
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+  }
+
   return (
     <div className="app">
       <header className="top">
         <div className="brand">
-          <span className="brand-mark">K</span>
+          <LiveLogo logo={logo} size={48} />
           <div>
             <strong>KlarKit</strong>
-            <span>Færdige Roblox UI-kits og ikoner</span>
+            <span>{logo.text} · live logo</span>
           </div>
         </div>
         <nav>
+          <button type="button" className={view === "studio" ? "active" : ""} onClick={() => setView("studio")}>
+            Studio
+          </button>
           <button type="button" className={view === "kits" ? "active" : ""} onClick={() => setView("kits")}>
             UI-kits
           </button>
@@ -127,7 +167,33 @@ export default function App() {
             Sådan bruger du det
           </button>
         </nav>
+        <div className="account">
+          {user ? (
+            <>
+              {user.picture ? <img src={user.picture} alt="" width={32} height={32} /> : null}
+              <span>{user.displayName}</span>
+              <button type="button" onClick={logout}>
+                Log ud
+              </button>
+            </>
+          ) : robloxReady ? (
+            <a className="login-btn" href="/api/auth/roblox">
+              Log ind med Roblox
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="login-btn"
+              onClick={() => setLoginNote("Roblox-login mangler client id og secret. Dit studio bliver liggende, mens det sættes op.")}
+            >
+              Log ind med Roblox
+            </button>
+          )}
+        </div>
       </header>
+      {loginNote && <p className="banner">{loginNote}</p>}
+
+      {view === "studio" && <Studio user={user} aiMode={aiMode} onLogoChange={onLogoChange} />}
 
       {view === "kits" && (
         <main className="studio">
@@ -178,21 +244,11 @@ export default function App() {
             </div>
             <label>
               Accentfarve
-              <input
-                type="color"
-                value={normalizeHex(accent)}
-                onChange={(event) => setAccent(event.target.value)}
-              />
+              <input type="color" value={normalizeHex(accent)} onChange={(event) => setAccent(event.target.value)} />
             </label>
             <label>
               Hjørneradius: {radius}px
-              <input
-                type="range"
-                min={4}
-                max={24}
-                value={radius}
-                onChange={(event) => setRadius(Number(event.target.value))}
-              />
+              <input type="range" min={4} max={24} value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
             </label>
             <div className="export-actions">
               <button type="button" className="primary" onClick={copyLuau}>
@@ -214,21 +270,11 @@ export default function App() {
               <h1>Ikoner</h1>
               <p>{icons.length} færdige spil-ikoner. Farv dem, og hent PNG til Roblox.</p>
             </div>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Søg efter ikon"
-              aria-label="Søg efter ikon"
-            />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Søg efter ikon" aria-label="Søg efter ikon" />
           </section>
           <div className="chips">
             {iconCategories.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={category === item.id ? "active" : ""}
-                onClick={() => setCategory(item.id)}
-              >
+              <button key={item.id} type="button" className={category === item.id ? "active" : ""} onClick={() => setCategory(item.id)}>
                 {item.label}
               </button>
             ))}
@@ -264,10 +310,7 @@ export default function App() {
               </label>
               <label>
                 Baggrund
-                <select
-                  value={iconBg}
-                  onChange={(event) => setIconBg(event.target.value as IconPaint["background"])}
-                >
+                <select value={iconBg} onChange={(event) => setIconBg(event.target.value as IconPaint["background"])}>
                   <option value="none">Gennemsigtig</option>
                   <option value="rounded">Afrundet felt</option>
                   <option value="circle">Cirkel</option>
@@ -294,9 +337,6 @@ export default function App() {
                 </button>
               </div>
               {iconNote && <p className="note">{iconNote}</p>}
-              <p className="hint">
-                Upload PNG i Roblox Studio under Asset Manager. Brug derefter billedet i en ImageLabel eller ImageButton.
-              </p>
             </aside>
           </div>
         </main>
@@ -304,19 +344,16 @@ export default function App() {
 
       {view === "guide" && (
         <main className="guide">
-          <h1>Sådan kommer UI og ikoner ind i Roblox</h1>
+          <h1>Sådan bruger du KlarKit Studio</h1>
           <ol>
-            <li>Vælg et kit, sæt spilnavn, tema og farve, og kopiér Luau-koden.</li>
-            <li>Åbn dit place i Roblox Studio.</li>
-            <li>Opret et LocalScript under StarterPlayer &gt; StarterPlayerScripts.</li>
-            <li>Slet den kode, der allerede står i scriptet, og indsæt KlarKit-koden.</li>
-            <li>Tryk Play. Menuen eller HUD’en vises for din spiller. Knapper printer deres navn i Output.</li>
-            <li>Hent ikoner som PNG, upload dem i Asset Manager, og sæt Image på en ImageLabel.</li>
+            <li>Åbn Studio, ret logoet, og se det skifte med det samme i toppen og på lærredet.</li>
+            <li>Beskriv dit UI til AI, eller tilføj paneler, knapper, tekst og ikoner selv.</li>
+            <li>Log ind med Roblox, så dine studio-projekter gemmes under din Roblox-konto i denne browser.</li>
+            <li>Kopiér Luau og indsæt det i et LocalScript under StarterPlayer &gt; StarterPlayerScripts.</li>
+            <li>Brug UI-kits og ikoner som før, hvis du vil starte fra et færdigt kit.</li>
           </ol>
           <p>
-            Koden opretter selv en ScreenGui i PlayerGui. Den gemmer ikke data og køber ikke noget i dit spil. Når UI’et
-            sidder rigtigt, skifter du print-linjerne ud med dine egne funktioner, for eksempel at åbne butikken eller give
-            en belønning.
+            Roblox-login bruger Roblox OAuth. AI bruger en modelnøgle, når den er sat. Uden nøgle kører en eksempel-AI, som er markeret i studioet.
           </p>
         </main>
       )}

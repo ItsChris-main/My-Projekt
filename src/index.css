@@ -64,15 +64,161 @@ button {
   align-items: center;
 }
 
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
+.account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account img {
+  border-radius: 50%;
+}
+
+.login-btn {
+  border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-text);
+  border-radius: 12px;
+  padding: 8px 12px;
+  text-decoration: none;
   font-weight: 700;
+}
+
+.login-btn.muted {
+  opacity: 0.85;
+}
+
+.banner {
+  margin: 0;
+  padding: 10px 22px;
+  background: #3a2a16;
+  color: #f3efe6;
+}
+
+.live-logo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 10px 12px;
+}
+
+.live-logo-shape {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.live-logo-shape.rounded {
+  border-radius: 22%;
+}
+
+.live-logo-shape.circle {
+  border-radius: 50%;
+}
+
+.live-logo-shape.shield {
+  clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%);
+}
+
+.live-logo > :not(.live-logo-shape) {
+  position: relative;
+  z-index: 1;
+}
+
+.live-logo strong {
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.live-logo.animate {
+  animation: logo-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes logo-pulse {
+  0%,
+  100% { transform: translateY(0); filter: brightness(1); }
+  50% { transform: translateY(-2px); filter: brightness(1.08); }
+}
+
+.web-studio {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 300px;
+  gap: 16px;
+  padding: 16px;
+}
+
+.stage-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.design-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(#7eb7dc, #d5e7c4 62%, #7eae62);
+  touch-action: none;
+}
+
+.design-node {
+  position: absolute;
+  border: 2px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.design-node:has(.live-logo) {
+  overflow: visible;
+  background: transparent !important;
+}
+
+.design-node span {
+  font-size: clamp(9px, 1.5vw, 16px);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.design-node.selected {
+  border-color: #fff4d2;
+  box-shadow: 0 0 0 2px rgba(224, 160, 69, 0.8);
+}
+
+.logo-stage {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: #100f0d;
+  border-radius: 16px;
+}
+
+.tools textarea {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.check {
+  flex-direction: row !important;
+  align-items: center;
 }
 
 .brand strong,
@@ -496,7 +642,8 @@ button {
   font-style: normal;
 }
 
-.tools label {
+.tools label,
+.rail label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -506,6 +653,9 @@ button {
 .tools input[type="text"],
 .tools input:not([type]),
 .tools select,
+.rail input:not([type]),
+.rail input[type="text"],
+.rail select,
 .icon-toolbar input {
   border: 1px solid var(--line);
   background: var(--surface-2);
@@ -514,7 +664,8 @@ button {
   padding: 8px 10px;
 }
 
-.tools input[type="color"] {
+.tools input[type="color"],
+.rail input[type="color"] {
   width: 100%;
   height: 40px;
   border: 1px solid var(--line);
@@ -562,7 +713,7 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  align-items: end;
+  align-items: flex-end;
 }
 
 .icon-toolbar input {
@@ -642,6 +793,7 @@ button {
 
 @media (max-width: 1100px) {
   .studio,
+  .web-studio,
   .icon-layout,
   .inventory-body {
     grid-template-columns: 1fr;
@@ -685,6 +837,17 @@ button {
 }
 
 @media (max-width: 700px) {
+  .top {
+    padding: 10px 12px;
+  }
+
+  .design-stage {
+    min-height: 240px;
+  }
+
+  .design-node span {
+    font-size: 11px;
+  }
   .shop-grid,
   .slot-grid {
     grid-template-columns: 1fr 1fr;
